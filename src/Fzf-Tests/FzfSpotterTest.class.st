@@ -5,7 +5,8 @@ Class {
 	#name : 'FzfSpotterTest',
 	#superclass : 'TestCase',
 	#instVars : [
-		'savedSpotterTool'
+		'savedSpotterTool',
+		'savedPulseTool'
 	],
 	#category : 'Fzf-Tests',
 	#package : 'Fzf-Tests'
@@ -18,6 +19,9 @@ FzfSpotterTest >> setUp [
 	savedSpotterTool := [ Smalltalk tools toolNamed: #spotter ]
 		                    on: Error
 		                    do: [ :e | nil ].
+	savedPulseTool := [ Smalltalk tools toolNamed: #pulse ]
+		                  on: Error
+		                  do: [ :e | nil ].
 	FzfSpotter reset
 ]
 
@@ -27,6 +31,8 @@ FzfSpotterTest >> tearDown [
 	FzfSpotter reset.
 	savedSpotterTool ifNotNil: [
 		Smalltalk tools register: savedSpotterTool as: #spotter ].
+	savedPulseTool ifNotNil: [
+		Smalltalk tools register: savedPulseTool as: #pulse ].
 	super tearDown
 ]
 
@@ -83,18 +89,24 @@ FzfSpotterTest >> testImageIndexBucketsAndOptInLiveObjects [
 { #category : 'tests' }
 FzfSpotterTest >> testOptInSpotterInstallationAndRestoration [
 
-	| stockTool |
-	stockTool := Smalltalk tools toolNamed: #spotter.
-	"Loading BaselineOfFzf does not overwrite stock StSpotter"
+	| stockSpotter stockPulse |
+	stockSpotter := Smalltalk tools toolNamed: #spotter.
+	stockPulse := [ Smalltalk tools toolNamed: #pulse ] on: Error do: [ :e | nil ].
+	"Loading BaselineOfFzf does not overwrite stock StSpotter / StPulse"
 	self deny: FzfSpotter isInstalledAsSpotter.
 
 	FzfSpotter installAsSpotter.
 	self assert: FzfSpotter isInstalledAsSpotter.
 	self assert: (Smalltalk tools toolNamed: #spotter) == FzfSpotter.
+	stockPulse ifNotNil: [
+		self assert: (Smalltalk tools toolNamed: #pulse) == FzfSpotter.
+		self assert: FzfSpotter activated ].
 
 	FzfSpotter restoreDefaultSpotter.
 	self deny: FzfSpotter isInstalledAsSpotter.
-	self assert: (Smalltalk tools toolNamed: #spotter) == stockTool
+	self assert: (Smalltalk tools toolNamed: #spotter) == stockSpotter.
+	stockPulse ifNotNil: [
+		self assert: (Smalltalk tools toolNamed: #pulse) == stockPulse ]
 ]
 
 { #category : 'tests' }
@@ -155,6 +167,12 @@ FzfSpotterTest >> testSpotterPresenterSearchHighlightPreviewDiveAndMultiSelect [
 	"Preview updates automatically to OrderedCollection definition"
 	self assert: (presenter previewHeaderLabel label includesSubstring: 'OrderedCollection').
 	self assert: (presenter previewCode text asString includesSubstring: 'OrderedCollection').
+
+	"Verify rendered table cells preserve FzfHighlightedCellMorph and never leak printString"
+	presenter window adapter widget fullBounds.
+	presenter window adapter widget allMorphsDo: [ :m |
+		((m respondsTo: #contents) and: [ m contents isString ]) ifTrue: [
+			self deny: (m contents includesSubstring: 'FzfHighlightedCellMorph') ] ].
 
 	"Tab multi-select marks the candidate and advances selection"
 	presenter toggleMultiSelectCurrent.

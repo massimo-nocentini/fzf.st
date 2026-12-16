@@ -35,3 +35,15 @@ FzfHighlightedCellMorph >> asReadOnlyMorph [
 
 	^ self
 ]
+
+{ #category : 'converting' }
+FzfHighlightedCellMorph >> asString [
+
+	^ self text asString
+]
+
+{ #category : 'converting' }
+FzfHighlightedCellMorph >> asStringOrText [
+
+	^ self text
+]

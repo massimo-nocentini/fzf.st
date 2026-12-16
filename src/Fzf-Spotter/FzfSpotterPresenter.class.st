@@ -86,14 +86,21 @@ FzfSpotterPresenter >> applyScopePrefix: prefixString [
 
 { #category : 'private' }
 FzfSpotterPresenter >> accentHighlightColor [
+	"Pick a high-contrast foreground accent color for matched characters on both Modern and stock Pharo Light/Dark themes."
 
-	| theme |
+	| theme candidate isDark |
 	theme := UITheme current.
-	(theme respondsTo: #baseSelectionColor) ifTrue: [
-		^ theme baseSelectionColor ].
-	^ theme isDarkTheme
-		  ifTrue: [ Color fromHexString: '7AA2F7' ]
-		  ifFalse: [ Color fromHexString: '0969DA' ]
+	isDark := theme backgroundColor luminance < 0.5.
+	candidate := (theme respondsTo: #baseSelectionColor)
+		             ifTrue: [ theme baseSelectionColor ]
+		             ifFalse: [ nil ].
+	isDark
+		ifTrue: [
+			(candidate notNil and: [ candidate brightness >= 0.65 ]) ifTrue: [ ^ candidate ].
+			^ Color fromHexString: '7AA2F7' ]
+		ifFalse: [
+			(candidate notNil and: [ candidate brightness <= 0.65 ]) ifTrue: [ ^ candidate ].
+			^ Color fromHexString: '0969DA' ]
 ]
 
 { #category : 'private' }
@@ -312,7 +319,7 @@ FzfSpotterPresenter >> initialize [
 { #category : 'initialization' }
 FzfSpotterPresenter >> initializePresenters [
 
-	| scopeDefs |
+	| scopeDefs nameColumn |
 	breadcrumbLabel := self newLabel.
 	breadcrumbLabel label: 'Scope: Pharo Image'.
 
@@ -336,6 +343,9 @@ FzfSpotterPresenter >> initializePresenters [
 			                action: [ self applyScopePrefix: assoc value ];
 			                yourself ].
 
+	nameColumn := SpStringTableColumn evaluated: [ :rm | self highlightedCellFor: rm ].
+	(nameColumn respondsTo: #beNotEllipsized) ifTrue: [ nameColumn beNotEllipsized ].
+
 	resultsTable := self newTable.
 	resultsTable
 		hideColumnHeaders;
@@ -343,7 +353,7 @@ FzfSpotterPresenter >> initializePresenters [
 		addColumn: ((SpImageTableColumn evaluated: [ :rm | self iconForCandidate: rm item ])
 				 width: 24;
 				 yourself);
-		addColumn: (SpStringTableColumn evaluated: [ :rm | self highlightedCellFor: rm ]);
+		addColumn: nameColumn;
 		addColumn: ((SpStringTableColumn evaluated: [ :rm | rm item categoryLabel ])
 				 width: 112;
 				 yourself);

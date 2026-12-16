@@ -17,13 +17,20 @@ Class {
 	#classInstVars : [
 		'activePresenter',
 		'previousSpotterTool',
-		'previousPulseActivated',
+		'previousPulseTool',
 		'insertsSelection',
 		'previewVisible'
 	],
 	#category : 'Fzf-Spotter',
 	#package : 'Fzf-Spotter'
 }
+
+{ #category : 'pulse protocol' }
+FzfSpotter class >> activated [
+	"StPulse protocol compatibility so Pharo 15's Shift+Enter (openPulseEnvironment) routes to FzfSpotter when registered as #pulse."
+
+	^ true
+]
 
 { #category : 'settings' }
 FzfSpotter class >> insertsSelection [
@@ -39,26 +46,24 @@ FzfSpotter class >> insertsSelection: aBoolean [
 
 { #category : 'installing' }
 FzfSpotter class >> installAsSpotter [
-	"Opt-in: register FzfSpotter as Smalltalk tools #spotter so Shift+Enter and Searching -> Spotter open FzfSpotter."
+	"Opt-in: register FzfSpotter as Smalltalk tools #spotter AND #pulse (when present in Pharo 15+)
+	 so Shift+Enter, Ctrl/Cmd+Shift+Enter, Alt+Shift+Enter, and Searching -> Spotter all open FzfSpotter."
 
 	<script>
-	| currentTool pulseTool |
-	currentTool := [ Smalltalk tools toolNamed: #spotter ]
-		               on: Error
-		               do: [ :e | nil ].
-	(currentTool notNil and: [ currentTool ~~ self ]) ifTrue: [
-		previousSpotterTool := currentTool ].
-	"If Pharo 15 StPulse is active, remember and deactivate it so Shift+Enter routes to #spotter"
-	pulseTool := [ Smalltalk tools toolNamed: #pulse ]
-		             on: Error
-		             do: [ :e | nil ].
-	(pulseTool notNil and: [
-		 (pulseTool respondsTo: #activated) and: [
-			 (pulseTool respondsTo: #activated:) and: [ pulseTool activated == true ] ] ])
-		ifTrue: [
-			previousPulseActivated := true.
-			pulseTool activated: false ].
+	| currentSpotter currentPulse |
+	currentSpotter := [ Smalltalk tools toolNamed: #spotter ]
+		                  on: Error
+		                  do: [ :e | nil ].
+	(currentSpotter notNil and: [ currentSpotter ~~ self ]) ifTrue: [
+		previousSpotterTool := currentSpotter ].
 	Smalltalk tools register: self as: #spotter.
+
+	currentPulse := [ Smalltalk tools toolNamed: #pulse ]
+		                on: Error
+		                do: [ :e | nil ].
+	currentPulse ifNotNil: [
+		currentPulse ~~ self ifTrue: [ previousPulseTool := currentPulse ].
+		Smalltalk tools register: self as: #pulse ].
 	^ self
 ]
 
@@ -127,6 +132,33 @@ FzfSpotter class >> openWithText: aString [
 	^ presenter
 ]
 
+{ #category : 'pulse protocol' }
+FzfSpotter class >> openWithTextOnCommands: aString [
+
+	^ self openWithText: (self prefixedQuery: '#menu' with: aString)
+]
+
+{ #category : 'pulse protocol' }
+FzfSpotter class >> openWithTextOnEnvironment: aString [
+
+	^ self openWithText: aString
+]
+
+{ #category : 'pulse protocol' }
+FzfSpotter class >> openWithTextOnWindows: aString [
+
+	^ self openWithText: (self prefixedQuery: '#w' with: aString)
+]
+
+{ #category : 'private' }
+FzfSpotter class >> prefixedQuery: prefixString with: aString [
+
+	| trimmed |
+	trimmed := (aString ifNil: [ '' ]) trimBoth.
+	trimmed isEmpty ifTrue: [ ^ prefixString , ' ' ].
+	^ prefixString , ' ' , trimmed
+]
+
 { #category : 'settings' }
 FzfSpotter class >> previewVisible [
 
@@ -158,21 +190,21 @@ FzfSpotter class >> reset [
 
 { #category : 'installing' }
 FzfSpotter class >> restoreDefaultSpotter [
-	"Restore the previous #spotter tool (typically StSpotter) and prior StPulse state."
+	"Restore the previous #spotter tool (typically StSpotter) and previous #pulse tool (StPulse on Pharo 15+)."
 
 	<script>
-	| fallback pulseTool |
-	fallback := previousSpotterTool ifNil: [
-		            Smalltalk globals at: #StSpotter ifAbsent: [ nil ] ].
-	fallback ifNotNil: [ Smalltalk tools register: fallback as: #spotter ].
+	| fallbackSpotter fallbackPulse |
+	fallbackSpotter := previousSpotterTool ifNil: [
+		                   Smalltalk globals at: #StSpotter ifAbsent: [ nil ] ].
+	fallbackSpotter ifNotNil: [ Smalltalk tools register: fallbackSpotter as: #spotter ].
 	previousSpotterTool := nil.
-	previousPulseActivated == true ifTrue: [
-		pulseTool := [ Smalltalk tools toolNamed: #pulse ]
-			             on: Error
-			             do: [ :e | nil ].
-		(pulseTool notNil and: [ pulseTool respondsTo: #activated: ]) ifTrue: [
-			pulseTool activated: true ].
-		previousPulseActivated := nil ]
+
+	fallbackPulse := previousPulseTool ifNil: [
+		                 Smalltalk globals at: #StPulse ifAbsent: [ nil ] ].
+	(fallbackPulse notNil and: [
+		 ([ Smalltalk tools toolNamed: #pulse ] on: Error do: [ :e | nil ]) notNil ]) ifTrue: [
+		Smalltalk tools register: fallbackPulse as: #pulse ].
+	previousPulseTool := nil
 ]
 
 { #category : 'settings' }
