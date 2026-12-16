@@ -40,6 +40,9 @@ FzfNormalizer class >> initialize [
 FzfNormalizer class >> isPureAscii: aString [
 	"Return true iff every character in aString has codePoint < 128. Note that Pharo ByteStrings can contain Latin-1 bytes 128..255."
 
+	<llvmAot>
+	<llvmAotType: #aString as: #ByteString>
+	<llvmAotUnroll: 4>
 	aString isByteString ifTrue: [
 		1 to: aString size do: [ :i |
 			(aString byteAt: i) >= 128 ifTrue: [ ^ false ] ].

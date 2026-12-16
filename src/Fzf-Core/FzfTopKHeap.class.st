@@ -55,6 +55,9 @@ FzfTopKHeap >> initializeCapacity: k tac: tacBool [
 { #category : 'private' }
 FzfTopKHeap >> siftDown: startIdx [
 
+	<llvmAot>
+	<llvmAotType: #startIdx as: #SmallInteger>
+	<llvmJit: #eager>
 	| idx item |
 	idx := startIdx.
 	item := heap at: idx.

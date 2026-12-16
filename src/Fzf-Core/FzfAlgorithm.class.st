@@ -104,6 +104,10 @@ FzfAlgorithm >> asciiFuzzyBoundsFor: input pattern: pattern caseSensitive: caseS
 	 Stores 1-based inclusive bounds in boundStart..boundEnd and answers true if a match is possible,
 	 or false if no match is possible. Falls back to 1..len (and answers true) on non-ASCII / Latin-1."
 
+	<llvmAot>
+	<llvmAotType: #input as: #ByteString>
+	<llvmAotType: #pattern as: #ByteString>
+	<llvmAotUnroll: 4>
 	| len m firstIdx idx lastIdx b upperB maps |
 	len := input size.
 	m := pattern size.
@@ -158,6 +162,13 @@ FzfAlgorithm >> asciiFuzzyBoundsFor: input pattern: pattern caseSensitive: caseS
 FzfAlgorithm >> calculateScore: text pattern: pattern start: sidx end: eidx caseSensitive: caseSensitive normalize: normalize withPositions: withPos [
 	"Compute V2-equivalent score for a matched slice [sidx..eidx] (1-based inclusive). Answers { score. positionsOrNil }."
 
+	<llvmInlineSelf: #( lowercaseCodePoint: ) mode: #unchecked>
+	<llvmAot>
+	<llvmAotType: #text as: #ByteString>
+	<llvmAotType: #pattern as: #ByteString>
+	<llvmAotType: #sidx as: #SmallInteger>
+	<llvmAotType: #eidx as: #SmallInteger>
+	<llvmAotUnroll: 4>
 	| pidx score inGap consecutive firstBonus pos prevClass bonusMatrix |
 	pidx := 1.
 	score := 0.
@@ -484,6 +495,9 @@ FzfAlgorithm >> fuzzyMatchV1Finish: text pattern: pattern sidx: initialSidx eidx
 FzfAlgorithm >> fuzzyMatchV2: text pattern: pattern caseSensitive: caseSensitive normalize: normalize forward: forward withPositions: withPos slab: aSlab [
 	"Modified Smith-Waterman DP finding the globally optimal fuzzy match."
 
+	<llvmAot>
+	<llvmAotType: #text as: #ByteString>
+	<llvmAotType: #pattern as: #ByteString>
 	| m len slab firstIdx maxIdx |
 	m := pattern size.
 	m = 0 ifTrue: [ ^ FzfMatchResult emptyAtZeroBased: 0 withPositions: withPos ].
@@ -595,6 +609,7 @@ FzfAlgorithm >> fuzzyMatchV2BacktraceH: h c: c f: f m: m f0: f0 width: width las
 { #category : 'private' }
 FzfAlgorithm >> fuzzyMatchV2MatrixAndBacktracePattern: pattern h0: h0 c0: c0 b: b f: f t: t firstIdx: firstIdx lastIdx: lastIdx forward: forward withPositions: withPos slab: slab [
 
+	<llvmJit: #eager>
 	| m f0 width h c maxScore maxScorePos |
 	m := pattern size.
 	f0 := f at: 1.
@@ -674,6 +689,9 @@ FzfAlgorithm >> fuzzyMatchV2MatrixAndBacktracePattern: pattern h0: h0 c0: c0 b: 
 FzfAlgorithm >> fuzzyMatchV2Phase2: text pattern: pattern firstIdx: firstIdx maxIdx: maxIdx caseSensitive: caseSensitive normalize: normalize forward: forward withPositions: withPos slab: slab [
 	"Phase 2: Copy slice, compute char classes & bonuses, fill row 1 (H0, C0)."
 
+	<llvmAot>
+	<llvmAotType: #text as: #ByteString>
+	<llvmAotType: #pattern as: #ByteString>
 	| m n h0 c0 b f t maxScore maxScorePos pidx lastIdx pchar0 pchar prevH0 prevClass inGap asciiClasses bonusMatrix |
 	m := pattern size.
 	n := maxIdx - firstIdx + 1.
