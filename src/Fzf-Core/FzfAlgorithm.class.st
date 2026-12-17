@@ -610,6 +610,8 @@ FzfAlgorithm >> fuzzyMatchV2BacktraceH: h c: c f: f m: m f0: f0 width: width las
 FzfAlgorithm >> fuzzyMatchV2MatrixAndBacktracePattern: pattern h0: h0 c0: c0 b: b f: f t: t firstIdx: firstIdx lastIdx: lastIdx forward: forward withPositions: withPos slab: slab [
 
 	<llvmJit: #eager>
+	<llvmAot>
+	<llvmAotType: #pattern as: #ByteString>
 	| m f0 width h c maxScore maxScorePos |
 	m := pattern size.
 	f0 := f at: 1.
