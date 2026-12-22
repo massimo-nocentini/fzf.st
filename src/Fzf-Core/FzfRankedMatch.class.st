@@ -38,6 +38,8 @@ FzfRankedMatch class >> item: anObject text: aString index: itemIndex matchData:
 { #category : 'private' }
 FzfRankedMatch >> clampUint16: anInteger [
 
+	<llvmAot>
+	<llvmBranchless>
 	anInteger < 0 ifTrue: [ ^ 0 ].
 	anInteger > 65535 ifTrue: [ ^ 65535 ].
 	^ anInteger
@@ -47,6 +49,8 @@ FzfRankedMatch >> clampUint16: anInteger [
 FzfRankedMatch >> compareTo: other tac: tacBool [
 	"Answer -1 if self ranks strictly BETTER than other, +1 if worse, 0 if identical."
 
+	<llvmAot>
+	<llvmBranchless>
 	p1 = other p1 ifFalse: [ ^ p1 < other p1 ifTrue: [ -1 ] ifFalse: [ 1 ] ].
 	p2 = other p2 ifFalse: [ ^ p2 < other p2 ifTrue: [ -1 ] ifFalse: [ 1 ] ].
 	p3 = other p3 ifFalse: [ ^ p3 < other p3 ifTrue: [ -1 ] ifFalse: [ 1 ] ].
@@ -60,6 +64,9 @@ FzfRankedMatch >> compareTo: other tac: tacBool [
 { #category : 'private' }
 FzfRankedMatch >> criterionValue: criterion score: aScore minBegin: minBegin minEnd: minEnd maxEnd: maxEnd validOffset: validOffset [
 
+	<llvmInlineSelf: #( clampUint16: ) mode: #checked>
+	<llvmAot>
+	<llvmBranchless>
 	| numChars |
 	criterion == #score ifTrue: [ ^ 65535 - (self clampUint16: aScore) ].
 	criterion == #length ifTrue: [ ^ self clampUint16: (self trimmedLengthOf: text) ].
@@ -227,6 +234,8 @@ FzfRankedMatch >> text [
 { #category : 'private' }
 FzfRankedMatch >> trimmedLengthOf: aString [
 
+	<llvmAot>
+	<llvmBranchless>
 	| start end |
 	start := 1.
 	end := aString size.

@@ -570,6 +570,8 @@ FzfAlgorithm >> fuzzyMatchV2: text pattern: pattern caseSensitive: caseSensitive
 { #category : 'private' }
 FzfAlgorithm >> fuzzyMatchV2BacktraceH: h c: c f: f m: m f0: f0 width: width lastIdx: lastIdx firstIdx: firstIdx maxScore: maxScore maxScorePos: maxScorePos [
 
+	<llvmAot>
+	<llvmBranchless>
 	| pos posIdx i j preferMatch |
 	pos := Array new: m.
 	posIdx := m.
@@ -612,6 +614,7 @@ FzfAlgorithm >> fuzzyMatchV2MatrixAndBacktracePattern: pattern h0: h0 c0: c0 b: 
 	<llvmJit: #eager>
 	<llvmAot>
 	<llvmAotType: #pattern as: #ByteString>
+	<llvmBranchless>
 	| m f0 width h c maxScore maxScorePos |
 	m := pattern size.
 	f0 := f at: 1.
@@ -694,6 +697,7 @@ FzfAlgorithm >> fuzzyMatchV2Phase2: text pattern: pattern firstIdx: firstIdx max
 	<llvmAot>
 	<llvmAotType: #text as: #ByteString>
 	<llvmAotType: #pattern as: #ByteString>
+	<llvmBranchless>
 	| m n h0 c0 b f t maxScore maxScorePos pidx lastIdx pchar0 pchar prevH0 prevClass inGap asciiClasses bonusMatrix |
 	m := pattern size.
 	n := maxIdx - firstIdx + 1.
@@ -794,6 +798,10 @@ FzfAlgorithm >> fuzzyMatchV2Phase2: text pattern: pattern firstIdx: firstIdx max
 { #category : 'private' }
 FzfAlgorithm >> fuzzyMatchV2Single: text byte: b caseSensitive: caseSensitive forward: forward withPositions: withPos [
 
+	<llvmAot>
+	<llvmAotType: #text as: #ByteString>
+	<llvmAotType: #b as: #SmallInteger>
+	<llvmBranchless>
 	| len idx maxScore maxScorePos asciiClasses bonusMatrix initClass scoreMatch bonusMult bonusBoundary |
 	len := text size.
 	idx := 1.
@@ -839,6 +847,12 @@ FzfAlgorithm >> fuzzyMatchV2Single: text byte: b caseSensitive: caseSensitive fo
 FzfAlgorithm >> fuzzyMatchV2Two: text byte0: pchar0 byte1: pchar1 firstIdx: firstIdx maxIdx: maxIdx caseSensitive: caseSensitive forward: forward withPositions: withPos slab: slab [
 	"Fused two-character pure-ASCII fast path mirroring fuzzyMatchV2Two in algo.go."
 
+	<llvmAot>
+	<llvmAotType: #text as: #ByteString>
+	<llvmAotType: #pchar0 as: #SmallInteger>
+	<llvmAotType: #pchar1 as: #SmallInteger>
+	<llvmBranchless>
+	<llvmJit: #eager>
 	| n h0 c0 h1 c1 maxScore maxScorePos prevClass f0 f1 h0Prev c0Prev bPrev inGap0 h1Prev inGap1 asciiClasses bonusMatrix |
 	n := maxIdx - firstIdx + 1.
 	withPos ifTrue: [
@@ -948,6 +962,8 @@ FzfAlgorithm >> fuzzyMatchV2Two: text byte0: pchar0 byte1: pchar1 firstIdx: firs
 { #category : 'private' }
 FzfAlgorithm >> fuzzyMatchV2TwoBacktraceH0: h0 c0: c0 h1: h1 c1: c1 f0: f0 f1: f1 n: n firstIdx: firstIdx maxScore: maxScore maxScorePos: maxScorePos [
 
+	<llvmAot>
+	<llvmBranchless>
 	| pos i j preferMatch |
 	pos := Array new: 2.
 	i := 2.

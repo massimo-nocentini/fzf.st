@@ -31,6 +31,8 @@ FzfTopKHeap class >> capacity: k tac: tacBool [
 { #category : 'adding' }
 FzfTopKHeap >> add: aRankedMatch [
 
+	<llvmAot>
+	<llvmBranchless>
 	capacity <= 0 ifTrue: [ ^ self ].
 	size < capacity ifTrue: [
 		size := size + 1.
@@ -57,6 +59,7 @@ FzfTopKHeap >> siftDown: startIdx [
 
 	<llvmAot>
 	<llvmAotType: #startIdx as: #SmallInteger>
+	<llvmBranchless>
 	<llvmJit: #eager>
 	| idx item |
 	idx := startIdx.
@@ -85,6 +88,10 @@ FzfTopKHeap >> siftDown: startIdx [
 { #category : 'private' }
 FzfTopKHeap >> siftUp: startIdx [
 
+	<llvmAot>
+	<llvmAotType: #startIdx as: #SmallInteger>
+	<llvmBranchless>
+	<llvmJit: #eager>
 	| idx item |
 	idx := startIdx.
 	item := heap at: idx.
