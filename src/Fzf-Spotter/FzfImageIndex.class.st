@@ -386,7 +386,7 @@ FzfImageIndex >> collectSubInstancesOf: aClass limit: perClassCap totalCap: cap 
 	[
 	aClass withAllSubclassesDo: [ :sub |
 		sub allInstancesDo: [ :inst |
-			(count >= perClassCap or: [ list size >= cap or: [ Time millisecondClockValue > deadline ] ])
+			(count >= perClassCap or: [ list size >= cap or: [ list notEmpty and: [ Time millisecondClockValue > deadline ] ] ])
 				ifTrue: [ ^ self ].
 			count := count + 1.
 			list add: (FzfCandidate
@@ -402,7 +402,7 @@ FzfImageIndex >> collectSubInstancesOf: aClass limit: perClassCap totalCap: cap 
 
 { #category : 'buckets' }
 FzfImageIndex >> liveObjectsBucketForClassName: classNameOrNil [
-	"Opt-in live object instance scan (#obj or @ClassName), budgeted to stay responsive."
+	"Opt-in live object instance scan (#obj or @ClassName), budgeted to stay responsive: once the time is over it ends, but not before it has found an object, for a slow or busy machine."
 
 	| list cap deadline |
 	list := OrderedCollection new.
@@ -423,7 +423,7 @@ FzfImageIndex >> liveObjectsBucketForClassName: classNameOrNil [
 		matchingClasses do: [ :cls |
 			[
 			cls allInstancesDo: [ :inst |
-				(list size >= cap or: [ Time millisecondClockValue > deadline ]) ifTrue: [ ^ list asArray ].
+				(list size >= cap or: [ list notEmpty and: [ Time millisecondClockValue > deadline ] ]) ifTrue: [ ^ list asArray ].
 				list add: (FzfCandidate
 						 object: inst
 						 display: cls name , ' -> ' , ([ inst printStringLimitedTo: 100 ] on: Error do: [ :e | '<unprintable>' ])
@@ -437,7 +437,7 @@ FzfImageIndex >> liveObjectsBucketForClassName: classNameOrNil [
 
 	"General #obj scan: sample live instances of key interactive & user-facing classes with early exit"
 	#( SystemWindow SpPresenter Process Semaphore Dictionary OrderedCollection ) do: [ :clsName |
-		(list size >= cap or: [ Time millisecondClockValue > deadline ]) ifTrue: [ ^ list asArray ].
+		(list size >= cap or: [ list notEmpty and: [ Time millisecondClockValue > deadline ] ]) ifTrue: [ ^ list asArray ].
 		(Smalltalk globals at: clsName ifAbsent: [ nil ]) ifNotNil: [ :cls |
 			self
 				collectSubInstancesOf: cls
